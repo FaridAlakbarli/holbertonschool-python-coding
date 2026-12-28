@@ -1,0 +1,34 @@
+name: Auto Executable Permissions
+
+on:
+  push:
+    branches: ["**"]
+
+permissions:
+  contents: write
+
+jobs:
+  set-executable:
+    runs-on: ubuntu-latest
+    if: "!contains(github.event.head_commit.message, '[skip chmod]')"
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Add executable permission to scripts
+        run: |
+          CHANGED=0
+          while IFS= read -r -d '' file; do
+            if [ ! -x "$file" ]; then
+              git update-index --chmod=+x "$file"
+              CHANGED=1
+            fi
+          done < <(find . -type f \( -name "*.sh" -o -name "*.py" \) -not -path "./.git/*" -print0)
+
+          if [ "$CHANGED" -eq 1 ]; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git commit -m "chore: set executable permissions [skip chmod]"
+            git push origin HEAD:${GITHUB_REF#refs/heads/}
+          fi
