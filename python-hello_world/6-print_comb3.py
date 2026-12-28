@@ -1,7 +1,7 @@
 #!/usr/bin/python3
-items=[]
 for i in range(100):
-    value = "{:02d}".format(i)
-    if value[0] != value[1]:
-        items.append(value)
-print(", ".join(items))
+    if i // 10 != i % 10:
+        if i < 98:
+            print("{:02d}".format(i), end=", ")
+        else:
+            print("{:02d}".format(i))
