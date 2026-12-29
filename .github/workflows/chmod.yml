@@ -7,6 +7,10 @@ on:
 permissions:
   contents: write
 
+concurrency:
+  group: auto-chmod-${{ github.ref }}
+  cancel-in-progress: false
+
 jobs:
   set-executable:
     runs-on: ubuntu-latest
@@ -20,15 +24,15 @@ jobs:
         run: |
           CHANGED=0
           while IFS= read -r -d '' file; do
-            if [ ! -x "$file" ]; then
-              git update-index --chmod=+x "$file"
+            if [ -f "$file" ] && [ ! -x "$file" ]; then
+              git update-index --chmod=+x -- "$file"
               CHANGED=1
             fi
-          done < <(find . -type f \( -name "*.sh" -o -name "*.py" \) -not -path "./.git/*" -print0)
+          done < <(git ls-files -z -- '*.py' '*.sh')
 
-          if [ "$CHANGED" -eq 1 ]; then
+          if [ "$CHANGED" -eq 1 ] && ! git diff --cached --quiet; then
             git config user.name "github-actions[bot]"
             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
             git commit -m "chore: set executable permissions [skip chmod]"
-            git push origin HEAD:${GITHUB_REF#refs/heads/}
+            git push origin "HEAD:${GITHUB_REF#refs/heads/}"
           fi
